@@ -1,72 +1,91 @@
-\# SolarSense — Intelligent Solar Power Generation Forecasting \& Analytics System
+# SolarSense
+Solar Power Generation Forecasting & Analytics
+**SolarSense** is a machine learning forecasting and analytics prototype that predicts solar power generation using time-aligned generation and weather-sensor data.
 
+It compares regression baselines and tree-based models on chronological splits, highlights top predictive features such as irradiation, and provides an interactive Streamlit dashboard.
 
+**Research prototype notice:** This project was developed and evaluated using the Kaggle Solar Power Generation Data dataset. It is not validated for live grid dispatch or safety-critical control.
 
-SolarSense is an end-to-end machine learning forecasting and analytics application built on the Kaggle \*\*Solar Power Generation Data\*\* (Plant 1, 15-minute resolution, May–June 2020). It combines leak-free time-series feature engineering, chronological model benchmarking, permutation explainability, and an interactive Streamlit dashboard.
+## Features
+- Chronological time-series alignment across generation and weather sensors:
+  - Plant 1 aligned dataset: **3,157 rows**
+  - Missing 15-minute intervals: **107 slots** (2020-05-15 to 2020-06-17)
+- Feature engineering with **33 engineered features** (**irradiation** top feature).
+- Chronological train/validation/test split (**2,209** train / **474** val / **474** test).
+- Multi-model comparison and interactive **Streamlit** dashboard.
 
+## Dataset
+- Source: [Solar Power Generation Data (Kaggle)](https://www.kaggle.com/datasets/anikannal/solar-power-generation-data)
+- Aligned rows: **3,157**
+- Train / Validation / Test split: **2,209 / 474 / 474**
 
+The raw dataset is not included in this repository. Please obtain it from the original source and follow its terms.
 
-\## Key Engineering Highlights
+## Model and Evaluation
+Models were evaluated on held-out chronological data using **MAE**, **RMSE**, and **R2**.
 
-\- \*\*Timestamp Alignment \& Grid Integrity:\*\* Normalized mixed timestamp formats (`DD-MM-YYYY HH:MM` vs. `YYYY-MM-DD HH:MM:SS`), aggregated inverter telemetry to plant-level AC output across \*\*3,157\*\* aligned 15-minute intervals (out of a 3,264-slot grid, explicitly flagging 107 missing slots).
+| Model | Test MAE | Test RMSE | Test R2 |
+|---|---:|---:|---:|
+| Ridge Regression (ridge_baseline) | **314.35** | **561.61** | **0.9953** |
+| Random Forest (random_forest) | **233.07** | **497.71** | **0.9963** |
+| Gradient Boosting (gradient_boosting) | **241.15** | **486.07** | **0.9965** |
 
-\- \*\*Strict Leakage Prevention:\*\* Excluded contemporaneous `DC\_POWER`, `DAILY\_YIELD`, and `TOTAL\_YIELD` from model inputs, used causal backward-only lags (`1, 2, 4, 96` steps) and past-shifted rolling windows, and evaluated on strictly chronological splits (`2,209` train / `474` validation / `474` test).
+**Important:** These results are from Plant 1 of the Kaggle Solar Power Generation Data dataset with chronological splits and should be independently reproduced across additional plants and conditions. They do not establish real-world grid-operations generalization.
 
-\- \*\*Fair Daytime vs. Overall Evaluation:\*\* Reported both 24-hour and daytime-only (`irradiation > 0.05`) metrics so zero-output nighttime hours do not artificially inflate `R²`.
+## Installation
+The application was successfully tested locally on Windows.
 
+1. Open Command Prompt in the project folder.
 
+2. Install dependencies:
 
-\## Held-Out Test Set Results (Plant 1)
+python -m pip install -r requirements.txt
+3. Run pipeline scripts and launch the application:
 
+python src/data_prep.py
+python src/features.py
+python src/train.py
+python src/evaluate.py
+python -m streamlit run app.py
+4. Open http://localhost:8501 in your browser.
 
-
-| Model | Test MAE (All, kW) | Test RMSE (All, kW) | Test R² (All) | Test MAE (Daytime, kW) | Test RMSE (Daytime, kW) | Test R² (Daytime) |
-
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-
-| `persistence\_lag1` | 1218.72 | 2325.34 | 0.9200 | 2502.59 | 3374.48 | 0.7692 |
-
-| `ridge\_baseline` | 314.35 | 561.61 | 0.9953 | 565.31 | 802.72 | 0.9869 |
-
-| `random\_forest` | \*\*233.07\*\* | 497.71 | 0.9963 | \*\*485.23\*\* | 722.96 | 0.9894 |
-
-| `gradient\_boosting` | 241.15 | \*\*486.07\*\* | \*\*0.9965\*\* | 489.42 | \*\*705.52\*\* | \*\*0.9899\*\* |
-
-
-
-\## Project Structure
-
-
-
-```text
+## Project Structure
 
 SolarSense/
 
-├── data/
+|-- app.py
 
-│   ├── raw/                  # Original Kaggle CSVs (ignored by Git)
+|-- requirements.txt
 
-│   └── processed/            # Aligned grid, engineered features, train/val/test splits
+|-- README.md
 
-├── src/
+|-- src/
 
-│   ├── data\_prep.py          # Timestamp parsing, plant aggregation, 15-min grid alignment
+|   |-- data_prep.py
 
-│   ├── features.py           # Cyclical time, weather deltas, causal lag \& rolling features
+|   |-- features.py
 
-│   ├── train.py              # Model training, validation selection, artifact serialization
+|   |-- train.py
 
-│   └── evaluate.py           # Overall \& daytime test metrics, permutation importance, charts
+|   |-- evaluate.py
 
-├── models/                   # Saved best\_model.joblib, metrics.json, evaluation CSVs
+|-- reports/
 
-├── reports/
+|   |-- SolarSense_Report.pdf
 
-│   └── figures/              # Saved diagnostic plots and dashboard screenshots
+|   |-- figures/
 
-├── app.py                    # Streamlit interactive analytics \& prediction dashboard
+## Limitations and Future Improvements
+- Evaluate on additional solar plants and seasonal periods.
+- Test explicit handling for the **107** missing 15-minute intervals.
+- Inspect prediction errors during rapid cloud cover and irradiation shifts.
+- Add automated unit tests for data preparation and feature engineering.
 
-├── requirements.txt
+## Acknowledgements
+- Kaggle Solar Power Generation Data dataset.
+- scikit-learn, pandas, and NumPy.
+- Streamlit.
+- FPDF2.
 
-└── README.md
-
+## License
+Please check the dataset terms before redistribution. A separate license for the project code may be added after reviewing applicable rights.
